@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/sinzcloud/device-sdk/pkg/auth"
-	svc "github.com/sinzcloud/device-sdk/pkg/device"
+	"github.com/sinzcloud/device-sdk/go/pkg/auth"
+	svc "github.com/sinzcloud/device-sdk/go/pkg/device"
 	"github.com/spf13/cobra"
 )
 

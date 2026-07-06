@@ -3,7 +3,7 @@ module github.com/sinzcloud/device-cli
 go 1.21
 
 require (
-	github.com/sinzcloud/device-sdk v1.0.0
+	github.com/sinzcloud/device-sdk/go v0.0.0
 	github.com/spf13/cobra v1.8.0
 )
 
@@ -12,4 +12,4 @@ require (
 	github.com/spf13/pflag v1.0.5 // indirect
 )
 
-replace github.com/sinzcloud/device-sdk => ../device-sdk
+replace github.com/sinzcloud/device-sdk/go => ../device-sdk/go
