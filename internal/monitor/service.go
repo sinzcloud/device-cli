@@ -1,22 +1,25 @@
 package monitor
 
 import (
+	"github.com/sinzcloud/device-cli/internal/apiclient"
 	"github.com/sinzcloud/device-cli/internal/auth"
-	"github.com/sinzcloud/device-cli/internal/store"
 )
 
-// 设备统计
+// Stats 获取在线/离线设备统计数据
 func Stats(token string) (online int, offline int, err error) {
 	if err = auth.ValidateToken(token); err != nil {
 		return 0, 0, err
 	}
-	for _, v := range store.Devices {
-		if v["status"] == "ONLINE" {
-			online++
-		} else {
-			offline++
-		}
+
+	var resp struct {
+		Online  int `json:"online"`
+		Offline int `json:"offline"`
 	}
-	return
+	err = apiclient.Get("/monitor/stats", &resp, token)
+	if err != nil {
+		return 0, 0, err
+	}
+	return resp.Online, resp.Offline, nil
 }
+
 

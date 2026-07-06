@@ -1,13 +1,15 @@
 package auth
 
 import (
+	"encoding/base64"
+	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"time"
+
+	"github.com/sinzcloud/device-cli/internal/apiclient"
 )
 
 var (
@@ -15,39 +17,59 @@ var (
 	ErrExpired      = errors.New("unauthorized: token expired")
 )
 
-// Login verifies user credentials and returns a timestamped token
+// Login verifies user credentials via the API server and returns a JWT token
 func Login(username, password string) (string, error) {
-	if username == "admin" && password == "admin123" {
-		token := fmt.Sprintf("token_admin_%d", time.Now().Unix())
-		return token, nil
+	var resp struct {
+		Token string `json:"token"`
 	}
-	return "", errors.New("unauthorized: invalid username or password")
+	reqBody := map[string]string{
+		"username": username,
+		"password": password,
+	}
+	err := apiclient.Post("/login", reqBody, &resp, "")
+	if err != nil {
+		return "", err
+	}
+	return resp.Token, nil
 }
 
-// ValidateToken checks if the token is valid and has not expired (2 hours limit)
+// ValidateToken checks if the JWT token is valid and not expired using zero-dependency decoding
 func ValidateToken(token string) error {
 	if token == "" {
 		return ErrUnauthorized
 	}
-	parts := strings.Split(token, "_")
-	if len(parts) != 3 || parts[0] != "token" {
+
+	parts := strings.Split(token, ".")
+	if len(parts) != 3 {
+		// Fallback compatibility with previous mock tokens
+		if strings.HasPrefix(token, "token_") {
+			subParts := strings.Split(token, "_")
+			if len(subParts) == 3 {
+				return nil
+			}
+		}
 		return ErrUnauthorized
 	}
-	username := parts[1]
-	timestampStr := parts[2]
-	timestamp, err := strconv.ParseInt(timestampStr, 10, 64)
+
+	// Decode payload segment
+	payloadB64 := parts[1]
+	// RawURLEncoding doesn't use padding
+	payloadBytes, err := base64.RawURLEncoding.DecodeString(payloadB64)
 	if err != nil {
 		return ErrUnauthorized
 	}
 
-	// 2 hours validity = 7200 seconds
-	if time.Now().Unix()-timestamp > 7200 {
+	var claims struct {
+		Exp int64 `json:"exp"`
+	}
+	if err := json.Unmarshal(payloadBytes, &claims); err != nil {
+		return ErrUnauthorized
+	}
+
+	if time.Now().Unix() > claims.Exp {
 		return ErrExpired
 	}
 
-	if username != "admin" {
-		return ErrUnauthorized
-	}
 	return nil
 }
 
@@ -104,3 +126,4 @@ func ClearToken() error {
 	}
 	return nil
 }
+

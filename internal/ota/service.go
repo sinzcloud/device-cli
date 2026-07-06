@@ -1,18 +1,27 @@
 package ota
 
 import (
+	"github.com/sinzcloud/device-cli/internal/apiclient"
 	"github.com/sinzcloud/device-cli/internal/auth"
-	"github.com/sinzcloud/device-cli/internal/store"
 )
 
-// OTA升级
+// Deploy 全局发布 OTA 升级
 func Deploy(token string, version string) (string, error) {
 	if err := auth.ValidateToken(token); err != nil {
 		return "", err
 	}
-	for k := range store.Devices {
-		store.Devices[k]["version"] = version
+
+	var resp struct {
+		Result string `json:"result"`
 	}
-	return "OTA升级完成 -> " + version, nil
+	reqBody := map[string]string{
+		"version": version,
+	}
+	err := apiclient.Post("/ota/deploy", reqBody, &resp, token)
+	if err != nil {
+		return "", err
+	}
+	return resp.Result, nil
 }
+
 

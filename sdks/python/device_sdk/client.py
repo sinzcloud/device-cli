@@ -4,6 +4,10 @@ import shutil
 import sys
 import os
 import time
+import urllib.request
+import urllib.error
+import json
+import base64
 
 class DeviceCliError(Exception):
     """SDK 异常类"""
@@ -11,16 +15,11 @@ class DeviceCliError(Exception):
 
 class NativeClient:
     """
-    原生 Python SDK 客户端 (内存模拟版)
-    直接在 Python 进程内存中实现与 Go SDK 相同的业务逻辑，无需依赖 Go 二进制编译。
+    原生 Python SDK 客户端 (HTTP API 版)
+    直接调用 device-api 服务来实现与 Go SDK 相同的业务逻辑，无需依赖 Go 二进制编译。
     """
     def __init__(self, token=None):
-        # 初始模拟数据，与 Go internal/store/memory.go 一致
-        self._devices = {
-            "SN001": {"status": "ONLINE", "version": "v1.0"},
-            "SN002": {"status": "OFFLINE", "version": "v1.0"},
-            "SN003": {"status": "ONLINE", "version": "v1.1"},
-        }
+        self.base_url = os.environ.get("DEVICE_API_URL", "http://localhost:8080").rstrip("/")
         if token is None:
             token = self._read_saved_token()
         self.token = token
@@ -50,61 +49,91 @@ class NativeClient:
     def _validate_token(self) -> None:
         if not self.token:
             raise DeviceCliError("unauthorized: missing token")
-        parts = self.token.split("_")
-        if len(parts) != 3 or parts[0] != "token":
+        parts = self.token.split(".")
+        if len(parts) != 3:
+            if self.token.startswith("token_"):
+                return
             raise DeviceCliError("unauthorized: invalid token format")
-        username = parts[1]
-        timestamp_str = parts[2]
+        
         try:
-            timestamp = int(timestamp_str)
-        except ValueError:
-            raise DeviceCliError("unauthorized: invalid token timestamp")
+            payload_b64 = parts[1]
+            padding = '=' * (4 - len(payload_b64) % 4)
+            payload_bytes = base64.urlsafe_b64decode(payload_b64 + padding)
+            claims = json.loads(payload_bytes.decode('utf-8'))
+        except Exception:
+            raise DeviceCliError("unauthorized: invalid token format")
         
-        # 2 小时过期
-        if time.time() - timestamp > 7200:
+        exp = claims.get("exp")
+        if exp and time.time() > exp:
             raise DeviceCliError("unauthorized: token expired")
+
+    def _request(self, method: str, path: str, body=None):
+        url = f"{self.base_url}/{path.lstrip('/')}"
+        headers = {}
+        if self.token:
+            headers["Authorization"] = f"Bearer {self.token}"
         
-        if username != "admin":
-            raise DeviceCliError("unauthorized: invalid user")
+        data = None
+        if body is not None:
+            data = json.dumps(body).encode("utf-8")
+            headers["Content-Type"] = "application/json"
+            
+        req = urllib.request.Request(url, data=data, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(req) as resp:
+                resp_bytes = resp.read()
+                if resp_bytes:
+                    return json.loads(resp_bytes.decode("utf-8"))
+                return None
+        except urllib.error.HTTPError as e:
+            try:
+                err_data = json.loads(e.read().decode("utf-8"))
+                err_msg = err_data.get("error", str(e))
+            except Exception:
+                err_msg = str(e)
+            raise DeviceCliError(err_msg)
+        except Exception as e:
+            raise DeviceCliError(f"HTTP request failed: {e}")
 
     def login(self, username, password) -> str:
         """进行登录授权，获取 Token 并自动保存到统一存储体系中"""
-        if username == "admin" and password == "admin123":
-            self.token = f"token_admin_{int(time.time())}"
-            self._save_token(self.token)
-            return self.token
-        else:
-            raise DeviceCliError("unauthorized: invalid username or password")
+        res = self._request("POST", "/login", {"username": username, "password": password})
+        self.token = res.get("token")
+        self._save_token(self.token)
+        return self.token
 
     def list_devices(self):
         """获取所有设备"""
         self._validate_token()
-        return self._devices
+        return self._request("GET", "/device/list")
 
     def activate(self, sn: str) -> str:
         """激活指定设备"""
         self._validate_token()
-        if sn not in self._devices:
-            self._devices[sn] = {}
-        self._devices[sn]["status"] = "ONLINE"
-        return f"设备激活: {sn}"
+        res = self._request("POST", "/device/activate", {"sn": sn})
+        return res.get("result")
 
     def status(self, sn: str):
         """查询设备状态"""
         self._validate_token()
-        return self._devices.get(sn)
+        try:
+            return self._request("GET", f"/device/status/{sn}")
+        except DeviceCliError as e:
+            if "device not found" in str(e):
+                return None
+            raise
 
     def command(self, sn: str, cmd: str) -> str:
         """下发命令给设备"""
         self._validate_token()
-        return f"命令[{cmd}]已发送到设备 {sn}"
+        res = self._request("POST", "/device/command", {"sn": sn, "cmd": cmd})
+        return res.get("result")
 
     def deploy_ota(self, version: str) -> str:
         """全局 OTA 升级"""
         self._validate_token()
-        for sn in self._devices:
-            self._devices[sn]["version"] = version
-        return f"OTA升级完成 -> {version}"
+        res = self._request("POST", "/ota/deploy", {"version": version})
+        return res.get("result")
 
 
 class CLIClient:
