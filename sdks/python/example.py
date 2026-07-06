@@ -16,6 +16,18 @@ def demo_native_sdk():
     print("========================================")
     client = NativeClient()
 
+    # 尝试免登录调用
+    try:
+        print("尝试免登录获取设备列表...")
+        client.list_devices()
+    except DeviceCliError as e:
+        print(f"免登录调用失败 (符合预期): {e}")
+
+    # 执行登录
+    print("执行登录 auth (admin/admin123)...")
+    token = client.login("admin", "admin123")
+    print(f"登录成功，获取 Token: {token}")
+
     # 1. 列表
     print("所有设备:", client.list_devices())
 
@@ -55,6 +67,18 @@ def demo_cli_sdk():
     client = CLIClient(cli_path=cli_exe)
 
     try:
+        # 尝试免登录
+        try:
+            print("尝试免登录调用 CLI...")
+            client.list_devices()
+        except DeviceCliError as e:
+            print(f"免登录调用失败 (符合预期): {e}")
+
+        # 执行登录
+        print("执行 CLI 登录 auth (admin/admin123)...")
+        res = client.login("admin", "admin123")
+        print(res)
+
         # 1. 列表
         print("所有设备 (来自 Go CLI 输出):")
         print(client.list_devices())
@@ -84,3 +108,4 @@ def demo_cli_sdk():
 if __name__ == "__main__":
     demo_native_sdk()
     demo_cli_sdk()
+
