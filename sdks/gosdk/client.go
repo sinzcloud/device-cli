@@ -1,9 +1,9 @@
 package gosdk
 
 import (
-	device "device-cli/internal/device"
-	monitor "device-cli/internal/monitor"
-	ota "device-cli/internal/ota"
+	device "github.com/sinzcloud/device-cli/internal/device"
+	monitor "github.com/sinzcloud/device-cli/internal/monitor"
+	ota "github.com/sinzcloud/device-cli/internal/ota"
 )
 
 type Client struct{}

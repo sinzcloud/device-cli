@@ -2,7 +2,7 @@ package monitor
 
 import (
 	"fmt"
-	svc "device-cli/internal/monitor"
+	svc "github.com/sinzcloud/device-cli/internal/monitor"
 	"github.com/spf13/cobra"
 )
 

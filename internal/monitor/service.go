@@ -1,6 +1,6 @@
 package monitor
 
-import "device-cli/internal/store"
+import "github.com/sinzcloud/device-cli/internal/store"
 
 // 设备统计
 func Stats() (online int, offline int) {

@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"device-cli/sdks/gosdk" // 导入正确的 Go SDK 路径
+	"github.com/sinzcloud/device-cli/sdks/gosdk" // 导入正确的 Go SDK 路径
 )
 
 func main() {

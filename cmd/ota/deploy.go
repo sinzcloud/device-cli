@@ -2,7 +2,7 @@ package ota
 
 import (
 	"fmt"
-	svc "device-cli/internal/ota"
+	svc "github.com/sinzcloud/device-cli/internal/ota"
 	"github.com/spf13/cobra"
 )
 

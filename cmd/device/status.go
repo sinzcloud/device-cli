@@ -2,7 +2,7 @@ package device
 
 import (
 	"fmt"
-	svc "device-cli/internal/device"
+	svc "github.com/sinzcloud/device-cli/internal/device"
 	"github.com/spf13/cobra"
 )
 

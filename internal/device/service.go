@@ -1,6 +1,6 @@
 package device
 
-import "device-cli/internal/store"
+import "github.com/sinzcloud/device-cli/internal/store"
 
 // 设备列表
 func List() map[string]map[string]any {

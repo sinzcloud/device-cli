@@ -1,9 +1,9 @@
 package cmd
 
 import (
-	deviceCmd "device-cli/cmd/device"
-	otaCmd "device-cli/cmd/ota"
-	monitorCmd "device-cli/cmd/monitor"
+	deviceCmd "github.com/sinzcloud/device-cli/cmd/device"
+	otaCmd "github.com/sinzcloud/device-cli/cmd/ota"
+	monitorCmd "github.com/sinzcloud/device-cli/cmd/monitor"
 )
 
 func init() {

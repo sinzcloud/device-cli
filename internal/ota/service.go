@@ -1,6 +1,6 @@
 package ota
 
-import "device-cli/internal/store"
+import "github.com/sinzcloud/device-cli/internal/store"
 
 // OTA升级
 func Deploy(version string) string {

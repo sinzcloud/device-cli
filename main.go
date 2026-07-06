@@ -1,6 +1,6 @@
 package main
 
-import "device-cli/cmd"
+import "github.com/sinzcloud/device-cli/cmd"
 
 func main() {
 	cmd.Execute()

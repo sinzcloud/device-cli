@@ -1,4 +1,4 @@
-module device-cli
+module github.com/sinzcloud/device-cli
 
 go 1.21
 
